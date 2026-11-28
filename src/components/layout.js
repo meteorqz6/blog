@@ -3,7 +3,7 @@ import { Link } from "gatsby"
 
 export function Layout({ children }) {
   return <>
-    <header className="mast"><nav aria-label="주 메뉴"><Link to="/" className="brand">meteorqz6<span> / </span>기술 블로그</Link><a href="https://meteorqz6.github.io/">포트폴리오 ↗</a></nav></header>
+    <header className="mast"><nav aria-label="주 메뉴"><Link to="/" className="brand">meteorqz6<span> / </span>기술 블로그</Link></nav></header>
     <main>{children}</main>
     <footer><Link to="/">meteorqz6의 기술 블로그</Link><a href="https://github.com/meteorqz6">GitHub ↗</a></footer>
   </>
