@@ -1,12 +1,14 @@
 import React from "react"
 import { Link } from "gatsby"
 
-export function Layout({ children }) {
-  return <>
+import { Count, StatsProvider } from "./blog-stats"
+
+export function Layout({ children, postSlug }) {
+  return <StatsProvider slug={postSlug}>
     <header className="mast"><nav aria-label="주 메뉴"><Link to="/" className="brand">meteorqz6<span> / </span>기술 블로그</Link></nav></header>
     <main>{children}</main>
-    <footer><Link to="/">meteorqz6의 기술 블로그</Link><a href="https://github.com/meteorqz6">GitHub ↗</a></footer>
-  </>
+    <footer><Link to="/">meteorqz6의 기술 블로그</Link><Count /><a href="https://github.com/meteorqz6">GitHub ↗</a></footer>
+  </StatsProvider>
 }
 
 export function Metadata({ title, description, path = "/", image }) {

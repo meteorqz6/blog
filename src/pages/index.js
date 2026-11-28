@@ -1,6 +1,7 @@
 import React from "react"
 import { graphql, Link } from "gatsby"
 import { GatsbyImage, getImage } from "gatsby-plugin-image"
+import { Count } from "../components/blog-stats"
 import { Layout, Metadata } from "../components/layout"
 
 export default function Index({ data }) {
@@ -9,7 +10,7 @@ export default function Index({ data }) {
     {data.allMarkdownRemark.nodes.map(({ fields, frontmatter: post }) => {
       const image = getImage(post.cover)
       return <article className="entry" key={fields.slug}>
-        <div><time dateTime={post.date}>{post.date}</time><h2><Link to={fields.slug}>{post.title}</Link></h2>
+        <div><div className="post-meta"><time dateTime={post.date}>{post.date}</time><Count slug={fields.slug} /></div><h2><Link to={fields.slug}>{post.title}</Link></h2>
         <p>{post.description}</p></div>
         {image && <Link className="preview" to={fields.slug} aria-label={post.title}><GatsbyImage image={image} alt="" /></Link>}
       </article>
