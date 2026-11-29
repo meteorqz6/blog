@@ -9,13 +9,13 @@ export const text = {
     back: "← 글 목록",
     views: "조회수",
     darkMode: "다크 모드",
-    description: "프론트엔드 개발과 프로젝트 경험을 기록하는 meteorqz6의 기술 블로그입니다.",
+    description: "개발하며 만들고 배운 것을 기록합니다.",
   },
   en: {
     menu: "Main menu",
     back: "← All posts",
     views: "Views",
     darkMode: "Dark mode",
-    description: "meteorqz6's tech blog about frontend development and lessons from building projects.",
+    description: "Notes on what I build and learn as a developer.",
   },
 }

@@ -28,6 +28,12 @@ description: "글을 소개하는 한 문장"
 
 화면 테마는 처음에 기기 설정을 따르고, 헤더의 테마 버튼으로 바꾸면 그 선택을 브라우저에 기억합니다.
 
+## 아이콘과 공유 미리보기
+
+탭 아이콘, 홈 화면 아이콘(`site.webmanifest`), 블로그 링크를 공유할 때 보이는 이미지(`og-image.png`, 1200×630)는 `static/`에 있고, 빌드하면 `/blog/` 아래로 그대로 복사됩니다. 글 링크를 공유하면 그 글의 `cover`가 보이고, `cover`가 없는 글은 블로그 이미지가 보입니다. 공유 설명은 블로그 메인이 `src/i18n.js`의 `description`, 글이 머리말의 `description`입니다.
+
+카카오톡은 링크 미리보기를 저장해 두므로, 이미지나 설명을 바꾼 뒤에는 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에서 해당 주소의 캐시를 초기화해야 새 미리보기가 보입니다.
+
 ## 미리보기와 발행
 
 Node.js 22에서 `npm ci`로 설치하고 `npm start`로 미리 봅니다. `npm run build`는 GitHub Pages의 `/blog/` 경로에 맞춰 정적 사이트를 생성합니다. `main`에 푸시하면 GitHub Actions가 빌드한 사이트를 배포합니다.

@@ -1,0 +1,13 @@
+{
+  "name": "meteorqz6 TECH BLOG",
+  "short_name": "meteorqz6",
+  "icons": [
+    { "src": "android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "start_url": ".",
+  "scope": ".",
+  "theme_color": "#4C5694",
+  "background_color": "#EEF0F8",
+  "display": "standalone"
+}

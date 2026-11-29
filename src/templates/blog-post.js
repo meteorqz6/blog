@@ -23,8 +23,11 @@ export default function BlogPost({ data, pageContext: { alternate } }) {
 export function Head({ data, pageContext: { alternate } }) {
   const { fields, frontmatter: post } = data.markdownRemark
   const alternates = alternate ? { [fields.lang]: fields.path, [otherLanguage(fields.lang)]: alternate } : {}
+  const cover = getImage(post.cover)
+  // A post without a cover shares the site image.
+  const image = cover ? { src: getSrc(post.cover), width: cover.width, height: cover.height, alt: post.title } : undefined
   return <Metadata lang={fields.lang} title={post.title + " | meteorqz6"} description={post.description}
-    path={fields.path} alternates={alternates} image={getSrc(post.cover)} />
+    path={fields.path} alternates={alternates} type="article" image={image} />
 }
 // The cover's widths go up to twice its 832px width for high-density screens. When the original is smaller
 // than that, gatsby-plugin-image drops 1664 and uses the original width instead, so nothing is upscaled.
