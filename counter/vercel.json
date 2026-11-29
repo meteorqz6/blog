@@ -1,1 +1,6 @@
-{ "regions": ["icn1"], "framework": null, "buildCommand": null }
+{
+  "regions": ["icn1"],
+  "framework": null,
+  "buildCommand": null,
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- ."
+}

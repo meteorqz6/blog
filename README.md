@@ -30,4 +30,4 @@ Node.js 22에서 `npm ci`로 설치하고 `npm start`로 미리 봅니다. `npm 
 
 글 목록과 글 본문에 조회수를 표시하고 글 본문을 열면 조회수가 1회 증가합니다. 마지막으로 받은 조회수는 브라우저 저장소에 보관해 다음 방문 때 바로 보여 주고, 서버 응답이 오면 최신 값으로 바꿉니다.
 
-집계 함수는 `counter/`에 있으며 Vercel의 `meteorqz6-blog-stats` 프로젝트에 배포합니다. 조회수는 프로젝트에 연결된 Upstash Redis(도쿄)의 `blog:views` 해시에 글 주소별로 기록합니다. 재시도한 요청을 두 번 세지 않도록 요청 ID를 하루 동안 보관합니다. 함수는 Redis 연결 정보를 환경 변수 `KV_REST_API_URL`, `KV_REST_API_TOKEN`에서 읽습니다. 함수만 수정할 때는 이 폴더를 해당 프로젝트에 연결해 별도로 배포합니다.
+집계 함수는 `counter/`에 있으며 Vercel의 `meteorqz6-blog-stats` 프로젝트에 배포합니다. 조회수는 프로젝트에 연결된 Upstash Redis(도쿄)의 `blog:views` 해시에 글 주소별로 기록합니다. 재시도한 요청을 두 번 세지 않도록 요청 ID를 하루 동안 보관합니다. 함수는 Redis 연결 정보를 환경 변수 `KV_REST_API_URL`, `KV_REST_API_TOKEN`에서 읽습니다. Vercel 프로젝트는 이 저장소의 `counter/` 폴더에 연결돼 있어서, `main`에 푸시하면 직전 배포 이후 `counter/`가 바뀐 경우에만 함수를 다시 배포합니다.
