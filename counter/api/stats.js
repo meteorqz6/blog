@@ -1,9 +1,27 @@
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob"
-
 const origin = "https://meteorqz6.github.io"
-const key = "blog/stats.json"
+const viewsKey = "blog:views"
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
-const koreaDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)
+
+// Runs in Redis as one atomic step. KEYS: views hash, event key. ARGV: slug, "1" when the post is verified.
+// Returns nil for a post with no count yet until the caller has checked that it is published.
+// The event key lives for a day, so a retried request is not counted twice.
+const countView = `
+if ARGV[2] ~= "1" and redis.call("HEXISTS", KEYS[1], ARGV[1]) == 0 then return false end
+if redis.call("SET", KEYS[2], "1", "NX", "EX", 86400) then redis.call("HINCRBY", KEYS[1], ARGV[1], 1) end
+return redis.call("HGETALL", KEYS[1])
+`
+
+async function redis(command) {
+  const response = await fetch(process.env.KV_REST_API_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` },
+    body: JSON.stringify(command),
+    signal: AbortSignal.timeout(5000),
+  })
+  const { result, error } = await response.json()
+  if (!response.ok || error) throw new Error(error || `Redis responded ${response.status}`)
+  return result
+}
 
 async function isPublishedPost(slug) {
   const encoded = slug.split("/").map(encodeURIComponent).join("/")
@@ -14,37 +32,21 @@ async function isPublishedPost(slug) {
   return (await result.json()).componentChunkName === "component---src-templates-blog-post-js"
 }
 
-async function record({ visitor, event, slug }) {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const existing = await get(key, { access: "private", useCache: false })
-    const state = existing ? await new Response(existing.stream).json() : { views: {} }
-    const day = koreaDay()
-    if (state.day !== day) Object.assign(state, { day, visitors: [], events: [] })
-    const newVisitor = !state.visitors.includes(visitor)
-    const newView = slug && !state.events.includes(event)
-    if (newView && !Object.hasOwn(state.views, slug) && !(await isPublishedPost(slug))) {
-      throw new Error("Unknown post")
-    }
-    if (newVisitor) state.visitors.push(visitor)
-    if (newView) {
-      state.events.push(event)
-      state.views[slug] = (state.views[slug] ?? 0) + 1
-    }
-    if (newVisitor || newView) {
-      try {
-        await put(key, JSON.stringify(state), {
-          access: "private", addRandomSuffix: false, contentType: "application/json",
-          allowOverwrite: Boolean(existing), ifMatch: existing?.blob.etag,
-        })
-      } catch (error) {
-        if (!(error instanceof BlobPreconditionFailedError) && !/already exists/i.test(error.message)) throw error
-        await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1) + Math.random() * 100))
-        continue
-      }
-    }
-    return { day, visitors: state.visitors.length, views: state.views }
+function toViews(fields) {
+  const views = {}
+  for (let i = 0; i < fields.length; i += 2) views[fields[i]] = Number(fields[i + 1])
+  return views
+}
+
+async function record(slug, event) {
+  if (!slug) return toViews(await redis(["HGETALL", viewsKey]))
+  const count = verified => redis(["EVAL", countView, "2", viewsKey, `blog:event:${event}`, slug, verified ? "1" : "0"])
+  let fields = await count(false)
+  if (fields === null) {
+    if (!(await isPublishedPost(slug))) throw new Error("Unknown post")
+    fields = await count(true)
   }
-  throw new Error("Concurrent update timeout")
+  return toViews(fields)
 }
 
 export default async function handler(req, res) {
@@ -59,13 +61,14 @@ export default async function handler(req, res) {
     return res.status(204).end()
   }
   if (req.method !== "POST") return res.status(405).end()
-  const { visitor, event, slug } = req.body || {}
-  if (!uuid.test(visitor) || !uuid.test(event) ||
-      !(slug === null || (typeof slug === "string" && slug.length <= 240 && /^\/(?:[\p{L}\p{N}_-]+\/)+$/u.test(slug)))) {
+  // A null slug only reads the counts; a post slug also counts one view.
+  const { slug = null, event } = req.body || {}
+  if (!(slug === null || (typeof slug === "string" && slug.length <= 240 &&
+      /^\/(?:[\p{L}\p{N}_-]+\/)+$/u.test(slug) && uuid.test(event)))) {
     return res.status(400).end()
   }
   try {
-    return res.json(await record({ visitor, event, slug }))
+    return res.json({ views: await record(slug, event) })
   } catch (error) {
     console.error("Blog count failed:", error.name, error.message)
     return res.status(503).end()

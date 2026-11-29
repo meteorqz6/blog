@@ -1,27 +1,26 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useSyncExternalStore } from "react"
 
 const api = "https://meteorqz6-blog-stats.vercel.app/api/stats"
-const Stats = createContext(null)
+const storageKey = "meteorqz6-blog-views"
 const formatter = new Intl.NumberFormat("ko-KR")
-const koreaDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)
-let memoryVisitor
+const listeners = new Set()
+// Kept outside components so counts survive page changes and show instantly.
+let views = null
+let requested = 0
+let applied = 0
 
-function visitorFor(day) {
-  const key = "meteorqz6-blog-daily-visitor"
-  try {
-    const saved = JSON.parse(localStorage.getItem(key))
-    if (saved?.day === day && saved.id) return saved.id
-  } catch { /* Storage can be unavailable in private browsing. */ }
-  if (memoryVisitor?.day !== day) memoryVisitor = { day, id: crypto.randomUUID() }
-  try { localStorage.setItem(key, JSON.stringify(memoryVisitor)) } catch { /* Use this tab's ID. */ }
-  return memoryVisitor.id
+function publish(next) {
+  views = next
+  listeners.forEach(listener => listener())
 }
 
-async function collect(slug, day, event) {
-  const visitor = navigator.locks
-    ? await navigator.locks.request("meteorqz6-blog-visitor", () => visitorFor(day))
-    : visitorFor(day)
-  const body = JSON.stringify({ slug, visitor, event })
+function subscribe(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+async function collect(slug, event) {
+  const body = JSON.stringify(slug ? { slug, event } : { slug: null })
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await fetch(api, {
@@ -30,7 +29,7 @@ async function collect(slug, day, event) {
         signal: AbortSignal.timeout(12000),
       })
       if (!response.ok) throw new Error("Statistics unavailable")
-      return await response.json()
+      return (await response.json()).views
     } catch (error) {
       if (attempt) throw error
       await new Promise(resolve => setTimeout(resolve, 700))
@@ -38,44 +37,34 @@ async function collect(slug, day, event) {
   }
 }
 
-export function StatsProvider({ slug = null, children }) {
-  const [stats, setStats] = useState(null)
-  const navigation = useRef(null)
+// Counts a view when slug is given, otherwise only refreshes the counts.
+export function useViewTracking(slug = null) {
+  const view = useRef(null)
   useEffect(() => {
-    let active = true
-    let timer
-    let countedDay
-    setStats(null)
-    function sync() {
-      const day = koreaDay()
-      if (document.visibilityState !== "visible" || countedDay === day) return
-      const viewedSlug = countedDay ? null : slug
-      countedDay = day
-      if (navigation.current?.slug !== slug || navigation.current?.day !== day) {
-        navigation.current = { slug, day, event: crypto.randomUUID() }
-      }
-      collect(viewedSlug, day, navigation.current.event)
-        .then(data => { if (active && countedDay === day) setStats(data) })
-        .catch(() => { if (active && countedDay === day) setStats({ unavailable: true }) })
-      clearTimeout(timer)
-      timer = setTimeout(sync, Date.parse(day + "T00:00:00+09:00") + 86400000 - Date.now() + 100)
+    if (!views) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey))
+        if (saved && typeof saved === "object") publish(saved)
+      } catch { /* Storage can be unavailable in private browsing. */ }
     }
-    sync()
-    document.addEventListener("visibilitychange", sync)
-    return () => {
-      active = false
-      clearTimeout(timer)
-      document.removeEventListener("visibilitychange", sync)
-    }
+    // Reuse the event ID when the effect reruns so the server ignores the duplicate.
+    if (view.current?.slug !== slug) view.current = { slug, event: crypto.randomUUID() }
+    const order = ++requested
+    collect(slug, view.current.event).then(next => {
+      if (order < applied) return
+      applied = order
+      publish(next)
+      try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* Keep this tab's copy. */ }
+    }).catch(() => { /* Leave the last known counts in place. */ })
   }, [slug])
-  return <Stats.Provider value={stats}>{children}</Stats.Provider>
 }
 
-export function Count({ slug }) {
-  const stats = useContext(Stats)
-  const label = slug ? "조회" : "오늘 방문자"
-  const count = stats && !stats.unavailable ? (slug ? stats.views[slug] ?? 0 : stats.visitors) : null
-  return <span className="stat">{label} {count === null
-    ? (stats?.unavailable ? "확인 불가" : "…")
-    : formatter.format(count) + (slug ? "회" : "명")}</span>
+export function ViewCount({ slug }) {
+  const count = useSyncExternalStore(subscribe, () => views && (views[slug] ?? 0), () => null)
+  return <span className="views" data-ready={count !== null} aria-hidden={count === null}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5ZM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />
+    </svg>
+    <span className="sr-only">조회수 </span>{count === null ? "" : formatter.format(count)}
+  </span>
 }

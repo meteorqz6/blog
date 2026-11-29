@@ -1,7 +1,7 @@
 module.exports = {
   pathPrefix: "/blog",
   siteMetadata: {
-    title: "meteorqz6의 기술 블로그",
+    title: "meteorqz6 TECH BLOG",
     siteUrl: "https://meteorqz6.github.io/blog",
   },
   plugins: [
