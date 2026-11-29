@@ -1,5 +1,7 @@
 ---
-title: "[Moyeorak ①] DND Cohort 14 Frontend Retrospective"
+title: "DND Cohort 14 Frontend Retrospective"
+series: moyeorak
+seriesOrder: 1
 date: "2026-11-21T06:13:34.799Z"
 description: "Over eight weeks at DND Cohort 14, I built Moyeorak, a service for settling a meeting's time and place, with designers and backend developers. This post covers why I applied, how planning, development, and Demo Day went, what I regret, and why I'm still working on it on my own."
 cover: "./cover.png"
